@@ -116,5 +116,9 @@ class HoldingApiTest {
                 .andExpect(jsonPath("$[2].eligible").value(true))
                 .andExpect(jsonPath("$[2].collateralValue").value("2910000.00"))
                 .andExpect(jsonPath("$[2].policyVersion").value(1));
+
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings")
+                .param("asOf", "2026-11-01T00:00:00Z"))
+        .andExpect(status().isBadRequest());
     }
 }
