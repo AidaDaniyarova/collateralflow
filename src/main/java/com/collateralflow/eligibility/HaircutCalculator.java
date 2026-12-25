@@ -2,7 +2,9 @@ package com.collateralflow.eligibility;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import org.springframework.stereotype.Component;
 
+@Component
 public class HaircutCalculator {
     public BigDecimal adjustedValue(BigDecimal marketValue, BigDecimal haircut) {
         if (marketValue == null || marketValue.compareTo(BigDecimal.ZERO) < 0) {

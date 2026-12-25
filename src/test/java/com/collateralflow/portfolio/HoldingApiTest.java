@@ -1,0 +1,71 @@
+package com.collateralflow.portfolio;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.collateralflow.PostgresTestConfiguration;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("demo")
+@Import(PostgresTestConfiguration.class)
+class HoldingApiTest {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private JdbcClient jdbc;
+
+    @Test
+    void listsHoldingsWithCollateralValue() throws Exception {
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].collateralValue").value("2000000.00"))
+                .andExpect(jsonPath("$[1].collateralValue").value("4900000.00"));
+    }
+
+    @Test
+    void returnsNotFoundForUnknownPortfolio() throws Exception {
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000099/holdings"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    void usesTheLatestValuation() throws Exception {
+        jdbc.sql("""
+                INSERT INTO holding_valuation (holding_id, valued_at, market_value, currency)
+                VALUES ('00000000-0000-0000-0000-000000000301', '2026-12-02T09:00:00Z', 6000000.00, 'GBP')
+                """).update();
+        
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].marketValue").value("6000000.00"))
+                .andExpect(jsonPath("$[1].collateralValue").value("5880000.00"));
+    }
+
+    @Test
+    @Transactional
+    void doesNotShowHoldingsOfAnotherPortfolio() throws Exception {
+        jdbc.sql("""
+                INSERT INTO portfolio (id, institution_id, name, reporting_currency)
+                VALUES ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', 'Empty portfolio', 'GBP')
+                """).update();
+
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000011/holdings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+}
