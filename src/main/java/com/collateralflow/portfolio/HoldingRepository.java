@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.time.LocalDate;
 import com.collateralflow.eligibility.AssetClass;
 
@@ -31,7 +32,7 @@ class HoldingRepository {
         this.jdbc = jdbc;
     }
 
-    List<HoldingRow> findByPortfolioId(UUID portfolioId) {
+    List<HoldingRow> findByPortfolioId(UUID portfolioId, Instant asOf) {
         return jdbc.sql("""
                 SELECT h.id, a.name, a.asset_class, a.issuer, a.maturity_date, v.currency, v.market_value, v.valued_at, r.haircut, s.version
                 FROM asset_holding h
@@ -39,14 +40,14 @@ class HoldingRepository {
                 JOIN LATERAL (
                     SELECT *
                     FROM holding_valuation
-                    WHERE holding_id = h.id AND valued_at <= now()
+                    WHERE holding_id = h.id AND valued_at <= :asOf
                     ORDER BY valued_at DESC
                     LIMIT 1
                 ) v ON true
                 JOIN haircut_schedule s ON s.id = (
                     SELECT id
                     FROM haircut_schedule
-                    WHERE effective_from <= now()
+                    WHERE effective_from <= :asOf
                     ORDER BY effective_from DESC, version DESC
                     LIMIT 1
                 )
@@ -55,6 +56,7 @@ class HoldingRepository {
                 ORDER BY a.name;
                 """)
             .param("portfolioId", portfolioId)
+            .param("asOf", asOf.atOffset(ZoneOffset.UTC))
             .query((rs, rowNum) -> new HoldingRow(
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
