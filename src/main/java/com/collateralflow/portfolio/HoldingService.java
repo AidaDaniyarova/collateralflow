@@ -19,7 +19,7 @@ import com.collateralflow.eligibility.HaircutCalculator;
 import com.collateralflow.eligibility.VersionedPolicy;
 
 @Service
-class HoldingService {
+public class HoldingService {
 
     private final PortfolioRepository portfolios;
     private final HoldingRepository holdings;
@@ -27,7 +27,7 @@ class HoldingService {
     private final EligibilityPolicyRepository eligibilityPolicies;
     private final EligibilityEngine eligibilityEngine;
 
-    HoldingService(PortfolioRepository portfolios, HoldingRepository holdings, HaircutCalculator calculator, EligibilityPolicyRepository eligibilityPolicies, EligibilityEngine eligibilityEngine) {
+    public HoldingService(PortfolioRepository portfolios, HoldingRepository holdings, HaircutCalculator calculator, EligibilityPolicyRepository eligibilityPolicies, EligibilityEngine eligibilityEngine) {
         this.portfolios = portfolios;
         this.holdings = holdings;
         this.calculator = calculator;
@@ -35,7 +35,11 @@ class HoldingService {
         this.eligibilityEngine = eligibilityEngine;
     }
 
-    
+    public BigDecimal totalCollateralValue(UUID portfolioId, Instant asOf) {
+        return findByPortfolioId(portfolioId, asOf).stream()
+                .map(HoldingResponse::collateralValue)
+                .reduce(new BigDecimal("0.00"), BigDecimal::add);
+    }
 
     List<HoldingResponse> findByPortfolioId(UUID portfolioId, Instant asOf) {
         if (!portfolios.existsById(portfolioId)) {
