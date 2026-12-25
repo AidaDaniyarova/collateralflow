@@ -7,10 +7,15 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.LocalDate;
+import com.collateralflow.eligibility.AssetClass;
 
 record HoldingRow(
         UUID holdingId,
         String assetName,
+        AssetClass assetClass,
+        String issuer,
+        LocalDate maturityDate,
         String currency,
         BigDecimal marketValue,
         Instant valuedAt,
@@ -28,7 +33,7 @@ class HoldingRepository {
 
     List<HoldingRow> findByPortfolioId(UUID portfolioId) {
         return jdbc.sql("""
-                SELECT h.id, a.name, v.currency, v.market_value, v.valued_at, r.haircut, s.version
+                SELECT h.id, a.name, a.asset_class, a.issuer, a.maturity_date, v.currency, v.market_value, v.valued_at, r.haircut, s.version
                 FROM asset_holding h
                 JOIN asset a ON a.id = h.asset_id
                 JOIN LATERAL (
@@ -53,6 +58,9 @@ class HoldingRepository {
             .query((rs, rowNum) -> new HoldingRow(
                 rs.getObject("id", UUID.class),
                 rs.getString("name"),
+                AssetClass.valueOf(rs.getString("asset_class")),
+                rs.getString("issuer"),
+                rs.getObject("maturity_date", LocalDate.class),
                 rs.getString("currency"),
                 rs.getBigDecimal("market_value"),
                 rs.getObject("valued_at", OffsetDateTime.class).toInstant(),

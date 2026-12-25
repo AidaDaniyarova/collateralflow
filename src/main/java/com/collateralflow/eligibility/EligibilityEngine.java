@@ -3,7 +3,9 @@ package com.collateralflow.eligibility;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.time.temporal.ChronoUnit;
+import org.springframework.stereotype.Component;
 
+@Component
 public class EligibilityEngine {
     public EligibilityDecision evaluate(AssetDetails asset, EligibilityPolicy policy, LocalDate asOf) {
         var exclusionReasons = new ArrayList<ExclusionReason>();
