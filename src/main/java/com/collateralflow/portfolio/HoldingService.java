@@ -2,6 +2,7 @@ package com.collateralflow.portfolio;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -36,25 +37,25 @@ class HoldingService {
 
     
 
-    List<HoldingResponse> findByPortfolioId(UUID portfolioId) {
+    List<HoldingResponse> findByPortfolioId(UUID portfolioId, Instant asOf) {
         if (!portfolios.existsById(portfolioId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Portfolio not found");
         }
-        VersionedPolicy current = eligibilityPolicies.findCurrent()
+        VersionedPolicy current = eligibilityPolicies.findInEffect(asOf)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No eligibility policy in effect"));
 
-        return holdings.findByPortfolioId(portfolioId).stream()
-                .map(row -> toResponse(row, current))
+        return holdings.findByPortfolioId(portfolioId, asOf).stream()
+                .map(row -> toResponse(row, current, asOf))
                 .toList();
     }
 
-    private HoldingResponse toResponse(HoldingRow row, VersionedPolicy current) {
+    private HoldingResponse toResponse(HoldingRow row, VersionedPolicy current, Instant asOf) {
         // prepare
         AssetDetails asset = new AssetDetails(row.assetClass(), row.issuer(), row.currency(), row.maturityDate());
 
         // decide, only once
         EligibilityDecision decision =
-                eligibilityEngine.evaluate(asset, current.policy(), LocalDate.now(ZoneOffset.UTC));
+                eligibilityEngine.evaluate(asset, current.policy(), LocalDate.ofInstant(asOf, ZoneOffset.UTC));
 
         // calculate
         BigDecimal collateralValue = decision.isEligible()

@@ -4,7 +4,9 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import java.time.Instant;
 import java.util.UUID;
 
 @RestController
@@ -18,7 +20,10 @@ class HoldingController {
     }
 
     @GetMapping
-    List<HoldingResponse> list(@PathVariable UUID portfolioId) {
-        return holdings.findByPortfolioId(portfolioId);
+    List<HoldingResponse> list(@PathVariable UUID portfolioId, @RequestParam(required = false) Instant asOf) {
+        if(asOf == null) {
+            asOf = Instant.now();
+        }
+        return holdings.findByPortfolioId(portfolioId, asOf);
     }
 }

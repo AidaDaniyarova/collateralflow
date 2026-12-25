@@ -6,8 +6,8 @@ All data is synthetic and all haircuts are illustrative. The system does not mov
 
 ## Status
 
-Working: database schema, demo portfolio, haircut calculation, versioned eligibility rules, `GET /api/v1/portfolios`, `GET /api/v1/portfolios/{portfolioId}/holdings`.
-Next: holdings as of a past date.
+Working: database schema, demo portfolio, haircut calculation, versioned eligibility rules, `GET /api/v1/portfolios`, `GET /api/v1/portfolios/{portfolioId}/holdings` with an optional `asOf` time.
+Next: margin requirements and coverage.
 
 ## Run locally
 

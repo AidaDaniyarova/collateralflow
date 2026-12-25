@@ -95,4 +95,30 @@ class HoldingApiTest {
                 .andExpect(jsonPath("$[2].collateralValue").value("0.00"))
                 .andExpect(jsonPath("$[2].policyVersion").value(2));
     }
+
+    @Test
+    @Transactional
+    void usesTheRulesInEffectAtTheRequestedTime() throws Exception {
+        jdbc.sql("""
+                INSERT INTO eligibility_policy (id, version, effective_from, allowed_asset_classes, allowed_issuers, allowed_currencies, min_days_to_maturity)
+                VALUES ('00000000-0000-0000-0000-000000000502', 2, '2026-12-10T00:00:00Z', '{CASH,GOVERNMENT_BOND}', '{UK Government,Cash}', '{GBP}', 30)
+        """).update();
+
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[2].eligible").value(false))
+                .andExpect(jsonPath("$[2].policyVersion").value(2));
+
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings")
+                .param("asOf", "2026-12-05T12:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[2].eligible").value(true))
+                .andExpect(jsonPath("$[2].collateralValue").value("2910000.00"))
+                .andExpect(jsonPath("$[2].policyVersion").value(1));
+
+        mvc.perform(get("/api/v1/portfolios/00000000-0000-0000-0000-000000000010/holdings")
+                .param("asOf", "2026-11-01T00:00:00Z"))
+        .andExpect(status().isBadRequest());
+    }
 }

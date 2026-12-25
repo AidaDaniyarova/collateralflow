@@ -2,6 +2,8 @@ package com.collateralflow.eligibility;
 
 import java.sql.Array;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,14 +20,15 @@ public class EligibilityPolicyRepository {
         this.jdbc = jdbc;
     }
 
-    public Optional<VersionedPolicy> findCurrent() {
+    public Optional<VersionedPolicy> findInEffect(Instant asOf) {
         return jdbc.sql("""
                 SELECT version, allowed_asset_classes, allowed_issuers, allowed_currencies, min_days_to_maturity
                 FROM eligibility_policy
-                WHERE effective_from <= now()
+                WHERE effective_from <= :asOf
                 ORDER BY effective_from DESC, version DESC
                 LIMIT 1;
                 """)
+            .param("asOf", asOf.atOffset(ZoneOffset.UTC))
             .query((rs, rowNum) -> new VersionedPolicy(
                 rs.getInt("version"),
                 new EligibilityPolicy(
