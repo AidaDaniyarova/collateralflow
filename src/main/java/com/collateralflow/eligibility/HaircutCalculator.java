@@ -16,5 +16,3 @@ public class HaircutCalculator {
         return marketValue.multiply(BigDecimal.ONE.subtract(haircut)).setScale(2, RoundingMode.DOWN);
     }
 }
-
-
