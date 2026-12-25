@@ -41,7 +41,7 @@ public class HoldingService {
                 .reduce(new BigDecimal("0.00"), BigDecimal::add);
     }
 
-    List<HoldingResponse> findByPortfolioId(UUID portfolioId, Instant asOf) {
+    public List<HoldingResponse> findByPortfolioId(UUID portfolioId, Instant asOf) {
         if (!portfolios.existsById(portfolioId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Portfolio not found");
         }
@@ -69,6 +69,7 @@ public class HoldingService {
         return new HoldingResponse(
             row.holdingId(),
             row.assetName(),
+            row.assetClass(),
             row.currency(),
             row.marketValue(),
             row.valuedAt(),
