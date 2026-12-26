@@ -123,4 +123,24 @@ class AllocationPlannerTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Cash Reserve");
     }
+
+    @Test
+    void keepsOneReserveAcrossCashAccounts() {
+        AllocationCandidate cashA = new AllocationCandidate(
+                UUID.randomUUID(), "Cash A", AssetClass.CASH,
+                new BigDecimal("2000000.00"), new BigDecimal("0"));
+        AllocationCandidate cashB = new AllocationCandidate(
+                UUID.randomUUID(), "Cash B", AssetClass.CASH,
+                new BigDecimal("1000000.00"), new BigDecimal("0"));
+
+        AllocationPlan plan = planner.plan(
+                new BigDecimal("2500000.00"), new BigDecimal("500000.00"), List.of(cashB, cashA));
+
+        assertThat(plan.lines()).extracting(AllocationLine::assetName)
+                .containsExactly("Cash A", "Cash B");
+        assertThat(plan.lines().get(0).marketValue()).isEqualTo(new BigDecimal("1500000.00"));
+        assertThat(plan.lines().get(1).marketValue()).isEqualTo(new BigDecimal("1000000.00"));
+        assertThat(plan.covered()).isEqualTo(new BigDecimal("2500000.00"));
+        assertThat(plan.shortfall()).isEqualTo(new BigDecimal("0.00"));
+    }
 }

@@ -17,7 +17,7 @@ public class MarginRequirementRepository {
         this.jdbc = jdbc;
     }
 
-    BigDecimal totalOpenAt(UUID portfolioId, Instant asOf) {
+    public BigDecimal totalOpenAt(UUID portfolioId, Instant asOf) {
         return jdbc.sql("""
                 SELECT coalesce(sum(amount), 0.00)
                 FROM margin_requirement

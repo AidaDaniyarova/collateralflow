@@ -27,6 +27,7 @@ public class AllocationPlanner {
                         .thenComparing(AllocationCandidate::assetName))
                 .toList();
         BigDecimal remaining = required;
+        BigDecimal reserveLeft = cashReserve;
         BigDecimal covered = new BigDecimal("0.00");
         List<AllocationLine> lines = new ArrayList<>();
 
@@ -37,7 +38,9 @@ public class AllocationPlanner {
 
             BigDecimal available = candidate.marketValue();
             if (candidate.assetClass() == AssetClass.CASH) {
-                available = candidate.marketValue().subtract(cashReserve).max(new BigDecimal("0.00"));
+                BigDecimal keep = available.min(reserveLeft);
+                available = available.subtract(keep);
+                reserveLeft = reserveLeft.subtract(keep);                
             }
             if (available.signum() == 0) {
                 continue;
